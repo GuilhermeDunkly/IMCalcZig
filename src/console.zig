@@ -20,6 +20,19 @@ pub const IoBuffer = struct {
         const line_or_eof = try reader.interface.takeDelimiter('\n');
         const line = line_or_eof orelse return error.EndOfFile;
         if (T == []const u8) return line;
-        return std.fmt.parseFloat(T, line);
+        const type_T = @typeInfo(T);
+        switch (type_T) {
+            .int => {
+                if (type_T.int.signedness == .signed) {
+                    return std.fmt.parseInt(T, line, 10);
+                } else {
+                    return std.fmt.parseUnsigned(T, line, 10);
+                }
+            },
+            .float => {
+                return std.fmt.parseFloat(T, line);
+            },
+            else => @compileError("type not supported by the read function"),
+        }
     }
 };
